@@ -3,9 +3,13 @@ import requests, hashlib, json
 from pathlib import Path
 from email.utils import parsedate_to_datetime
 
-API_URL = "https://ckan.publishing.service.gov.uk/api/3/action/package_show"
-
-DATASET_ID = "2a67d1ee-8f1b-43a3-8bc6-e8772d162a3c"
+from config import (
+    API_URL,
+    DATASET_ID,
+    HTTP_TIMEOUT,
+    DOWNLOAD_TIMEOUT,
+    RELEASE_TOLERANCE_SECONDS
+)
 
 EXPECTED_REGIONS = {
     "East of England",
@@ -22,7 +26,7 @@ def discover_resources():
     response = requests.get(
         API_URL,
         params={"id": DATASET_ID},
-        timeout=30
+        timeout=HTTP_TIMEOUT
     )
 
     response.raise_for_status()
@@ -69,7 +73,7 @@ def get_file_metadata(resource):
     response = requests.head(
         resource["url"],
         allow_redirects=True,
-        timeout=30
+        timeout=DOWNLOAD_TIMEOUT
     )
 
     response.raise_for_status()
@@ -96,7 +100,7 @@ def download_csv(resource, destination, expected_metadata=None):
         with requests.get(
             resource["url"],
             stream=True,
-            timeout=60,
+            timeout=DOWNLOAD_TIMEOUT,
             headers={"Accept-Encoding": "identity"}
         ) as response:
 
@@ -179,11 +183,12 @@ def validate_release(metadata):
 
     difference = (latest - earliest).total_seconds()
 
-    if difference > 3600:
+    if difference > RELEASE_TOLERANCE_SECONDS:
         raise RuntimeError(
-            "Inconsistent source release: regional files "
-            "were modified more than one hour apart"
-        )
+        "Inconsistent source release: regional files "
+        f"were modified {difference:.0f} seconds apart. "
+        f"Maximum allowed: {RELEASE_TOLERANCE_SECONDS} seconds."
+    )
 
     return latest
 

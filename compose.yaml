@@ -29,6 +29,12 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
+      API_URL: ${API_URL:-https://ckan.publishing.service.gov.uk/api/3/action/package_show}
+      DATASET_ID: ${DATASET_ID:-2a67d1ee-8f1b-43a3-8bc6-e8772d162a3c}
+      HTTP_TIMEOUT: ${HTTP_TIMEOUT:-30}
+      DOWNLOAD_TIMEOUT: ${DOWNLOAD_TIMEOUT:-60}
+      RELEASE_TOLERANCE_SECONDS: ${RELEASE_TOLERANCE_SECONDS:-3600}
+      MAX_DATA_AGE_DAYS: ${MAX_DATA_AGE_DAYS:-14}
 
     depends_on:
       db:

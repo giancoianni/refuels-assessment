@@ -1,5 +1,8 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from datetime import datetime, timezone
+
+from config import MAX_DATA_AGE_DAYS
 
 from extract import (
     discover_resources,
@@ -21,6 +24,16 @@ from database import (
     load_snapshot
 )
 
+def check_data_freshness(source_modified_at):
+    age = datetime.now(timezone.utc) - source_modified_at
+
+    if age.total_seconds() > MAX_DATA_AGE_DAYS * 86400:
+        print(
+            f"WARNING: Source data is {age.days} days old. "
+            f"Expected maximum age: {MAX_DATA_AGE_DAYS} days."
+        )
+    else:
+        print(f"Source data age: {age.days} days")
 
 def main():
     initialize_database()
@@ -33,6 +46,7 @@ def main():
     ]
 
     source_modified_at = validate_release(metadata)
+    check_data_freshness(source_modified_at)
 
     release_id = generate_release_id(metadata)
 
