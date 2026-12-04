@@ -1,0 +1,12 @@
+.git/
+.venv/
+.env
+.env.*
+data/
+analysis/
+tests/
+__pycache__/
+**/__pycache__/
+.pytest_cache/
+*.csv
+*.pdf

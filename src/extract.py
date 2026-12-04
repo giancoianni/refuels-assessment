@@ -1,6 +1,7 @@
 
 import requests, hashlib, json
 from pathlib import Path
+from email.utils import parsedate_to_datetime
 
 API_URL = "https://ckan.publishing.service.gov.uk/api/3/action/package_show"
 
@@ -82,7 +83,7 @@ def get_file_metadata(resource):
         "content_length": response.headers.get("Content-Length")
     }
 
-def download_csv(resource, destination):
+def download_csv(resource, destination, expected_metadata=None):
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
 
@@ -100,6 +101,20 @@ def download_csv(resource, destination):
         ) as response:
 
             response.raise_for_status()
+
+            if expected_metadata is not None:
+                if expected_metadata["version_id"]:
+                    header = "x-amz-version-id"
+                    expected = expected_metadata["version_id"]
+                else:
+                    header = "ETag"
+                    expected = expected_metadata["etag"]
+
+                if response.headers.get(header) != expected:
+                    raise RuntimeError(
+                        f"Source version changed during download: "
+                        f"{resource['name']}"
+                    )
 
             expected_size = response.headers.get("Content-Length")
 
@@ -152,6 +167,25 @@ def generate_release_id(metadata):
     return hashlib.sha256(
         serialized.encode("utf-8")
     ).hexdigest()
+
+def validate_release(metadata):
+    timestamps = [
+        parsedate_to_datetime(file["last_modified"])
+        for file in metadata
+    ]
+
+    earliest = min(timestamps)
+    latest = max(timestamps)
+
+    difference = (latest - earliest).total_seconds()
+
+    if difference > 3600:
+        raise RuntimeError(
+            "Inconsistent source release: regional files "
+            "were modified more than one hour apart"
+        )
+
+    return latest
 
 if __name__ == "__main__":
     resources = discover_resources()

@@ -2,6 +2,7 @@ from pathlib import Path
 
 import psycopg
 import pandas as pd
+from psycopg.types.json import Jsonb
 
 from config import get_db_config
 
@@ -26,7 +27,13 @@ def initialize_database():
     print("Database schema initialized")
 
 
-def load_snapshot(raw_data, licences):
+def load_snapshot(
+    raw_data,
+    licences,
+    release_id,
+    source_modified_at,
+    file_metadata
+):
     raw_data = raw_data.copy()
 
     raw_columns = [
@@ -79,8 +86,46 @@ def load_snapshot(raw_data, licences):
                 licences
             )
 
+            cursor.execute("""
+                SELECT COALESCE(SUM(vehicles_specified), 0)
+                FROM operator_licences
+                WHERE is_goods_licence = TRUE
+                  AND licence_status = 'lsts_valid'
+            """)
+
+            vehicle_total = cursor.fetchone()[0]
+
+            cursor.execute("""
+                INSERT INTO processed_releases (
+                    release_id,
+                    source_modified_at,
+                    raw_row_count,
+                    licence_count,
+                    specified_goods_vehicles,
+                    file_metadata
+                )
+                VALUES (%s, %s, %s, %s, %s, %s)
+                ON CONFLICT (release_id) DO UPDATE SET
+                    processed_at = CURRENT_TIMESTAMP,
+                    source_modified_at = EXCLUDED.source_modified_at,
+                    raw_row_count = EXCLUDED.raw_row_count,
+                    licence_count = EXCLUDED.licence_count,
+                    specified_goods_vehicles =
+                        EXCLUDED.specified_goods_vehicles,
+                    file_metadata = EXCLUDED.file_metadata
+            """, (
+                release_id,
+                source_modified_at,
+                len(raw_data),
+                len(licences),
+                vehicle_total,
+                Jsonb(file_metadata)
+            ))
+
     print(f"Loaded {len(raw_data):,} raw records")
     print(f"Loaded {len(licences):,} unique licences")
+    print(f"Specified goods vehicles: {vehicle_total:,}")
+    print(f"Successfully processed release: {release_id}")
 
 def is_release_processed(release_id):
     with get_connection() as conn:
