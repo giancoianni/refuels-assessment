@@ -55,7 +55,10 @@ osrf-pycommon==2.1.7
 pandas==3.1.2
 pcl-msgs==1.0.0
 pendulum-msgs==0.33.11
+psycopg==3.3.9
+psycopg-binary==3.3.9
 python-dateutil==4.0.0
+python-dotenv==1.2.4
 python-qt-binding==2.2.2
 qt-dotgraph==2.7.6
 qt-gui==2.7.6
@@ -150,6 +153,7 @@ topic-monitor==0.33.11
 trajectory-msgs==5.3.8
 turtlesim==1.8.4
 type-description-interfaces==2.0.4
+typing_extensions==4.16.0
 tzdata==2026.6
 unique-identifier-msgs==2.5.1
 urllib3==2.8.0

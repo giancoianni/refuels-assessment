@@ -1,5 +1,5 @@
 
-import requests, hashlib
+import requests, hashlib, json
 from pathlib import Path
 
 API_URL = "https://ckan.publishing.service.gov.uk/api/3/action/package_show"
@@ -130,33 +130,37 @@ def download_csv(resource, destination):
     finally:
         temporary_path.unlink(missing_ok=True)
 
+def generate_release_id(metadata):
+    release_files = []
+
+    for file in sorted(metadata, key=lambda x: x["name"]):
+
+        version = file["version_id"] or file["etag"]
+
+        if not version:
+            raise RuntimeError(
+                f"No version identifier available for {file['name']}"
+            )
+
+        release_files.append({
+            "name": file["name"],
+            "version": version
+        })
+
+    serialized = json.dumps(release_files, sort_keys=True)
+
+    return hashlib.sha256(
+        serialized.encode("utf-8")
+    ).hexdigest()
+
 if __name__ == "__main__":
     resources = discover_resources()
 
-    total_bytes = 0
+    metadata = [
+        get_file_metadata(resource)
+        for resource in resources
+    ]
 
-    for resource in resources:
-        metadata = get_file_metadata(resource)
+    release_id = generate_release_id(metadata)
 
-        region = resource["name"].removeprefix(
-            "OLBSLicenceReport_"
-        )
-
-        filename = region.lower().replace(" ", "_") + ".csv"
-
-        destination = Path("data/downloads") / filename
-
-        print(f"\nDownloading {region}...")
-
-        checksum = download_csv(resource, destination)
-
-        file_size = destination.stat().st_size
-        total_bytes += file_size
-
-        print(f"Size: {file_size} bytes")
-        print(f"SHA-256: {checksum}")
-        print(f"Last modified: {metadata['last_modified']}")
-
-    print("\n--- DOWNLOAD COMPLETE ---")
-    print(f"Files downloaded: {len(resources)}")
-    print(f"Total size: {total_bytes / 1_000_000:.2f} MB")
+    print(f"Release ID: {release_id}")
