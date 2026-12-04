@@ -17,6 +17,8 @@ ament-uncrustify==0.17.5
 ament-xmllint==0.17.5
 angles==1.16.1
 builtin-interfaces==2.0.4
+certifi==2026.11.20
+charset-normalizer==3.5.3
 composition-interfaces==2.0.4
 cv-bridge==4.1.0
 demo-nodes-py==0.33.11
@@ -32,6 +34,7 @@ examples-rclpy-minimal-service==0.19.7
 examples-rclpy-minimal-subscriber==0.19.7
 geometry-msgs==5.3.8
 gps-msgs==3.1.1
+idna==3.20
 image-geometry==4.1.0
 interactive-markers==2.5.5
 laser-geometry==2.7.2
@@ -62,6 +65,7 @@ quality-of-service-demo-py==0.33.11
 rcl-interfaces==2.0.4
 rclpy==7.1.12
 rcutils==6.7.6
+requests==2.34.2
 resource-retriever==3.4.4
 rmw-dds-common==3.1.1
 ros-gz-bridge==1.0.24
@@ -148,6 +152,7 @@ turtlesim==1.8.4
 type-description-interfaces==2.0.4
 tzdata==2026.6
 unique-identifier-msgs==2.5.1
+urllib3==2.8.0
 vision-msgs==4.1.1
 visualization-msgs==5.3.8
 xacro==2.1.1
